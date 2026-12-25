@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -50,8 +51,15 @@ class ReminderService {
     if (!_didukung || _siap) return;
     try {
       tz_data.initializeTimeZones();
-      // Target pengguna di Purwokerto (WIB)
-      tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
+      var namaZona = 'Asia/Jakarta';
+      try {
+        namaZona = await FlutterTimezone.getLocalTimezone();
+      } catch (_) {}
+      try {
+        tz.setLocalLocation(tz.getLocation(namaZona));
+      } catch (_) {
+        tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
+      }
       await _plugin.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),

@@ -73,3 +73,31 @@ select * from (values
   ('Gedung PKM', 'Dispenser sekretariat UKM', 'dispenser', true, '08.00–21.00', -7.4278, 109.2541)
 ) as v(nama, keterangan, jenis, gratis, jam_buka, lat, lng)
 where not exists (select 1 from public.titik_refill);
+
+-- =========================================================================
+-- 3. Backup & sinkronisasi cloud per akun (opsional, untuk pengguna login)
+-- =========================================================================
+create table if not exists public.data_pengguna (
+  id uuid primary key references auth.users (id) on delete cascade,
+  data jsonb not null,
+  diperbarui timestamptz not null default now()
+);
+
+alter table public.data_pengguna enable row level security;
+
+drop policy if exists "baca data sendiri" on public.data_pengguna;
+create policy "baca data sendiri" on public.data_pengguna
+  for select to authenticated using ((select auth.uid()) = id);
+
+drop policy if exists "tambah data sendiri" on public.data_pengguna;
+create policy "tambah data sendiri" on public.data_pengguna
+  for insert to authenticated with check ((select auth.uid()) = id);
+
+drop policy if exists "ubah data sendiri" on public.data_pengguna;
+create policy "ubah data sendiri" on public.data_pengguna
+  for update to authenticated
+  using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+
+drop policy if exists "hapus data sendiri" on public.data_pengguna;
+create policy "hapus data sendiri" on public.data_pengguna
+  for delete to authenticated using ((select auth.uid()) = id);

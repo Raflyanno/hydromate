@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../app/ui.dart';
+import '../../core/location_service.dart';
 import '../reminder/reminder_service.dart';
 
-// Daftar izin & integrasi. Notifikasi sudah berfungsi; kalender, kesehatan,
-// dan lokasi masih di roadmap sehingga ditandai "Segera hadir".
+// Daftar izin & integrasi aktif (notifikasi lokal & lokasi saat digunakan).
 class DaftarIntegrasi extends StatefulWidget {
   const DaftarIntegrasi({super.key});
 
@@ -15,6 +15,15 @@ class DaftarIntegrasi extends StatefulWidget {
 
 class _DaftarIntegrasiState extends State<DaftarIntegrasi> {
   bool? _notifikasi; // null = belum diminta
+  bool? _lokasi;
+
+  @override
+  void initState() {
+    super.initState();
+    LocationService.sudahDiizinkan().then((ok) {
+      if (mounted && ok) setState(() => _lokasi = true);
+    });
+  }
 
   Future<void> _izinkanNotifikasi() async {
     final ok = await ReminderService.mintaIzin();
@@ -28,6 +37,24 @@ class _DaftarIntegrasiState extends State<DaftarIntegrasi> {
             content: Text(
               'Notifikasi belum diizinkan. Bisa diaktifkan lewat '
               'Pengaturan HP › Aplikasi › HydroMate.',
+            ),
+          ),
+        );
+    }
+  }
+
+  Future<void> _izinkanLokasi() async {
+    final ok = await LocationService.mintaIzin();
+    if (!mounted) return;
+    setState(() => _lokasi = ok);
+    if (!ok) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Lokasi belum diizinkan atau GPS nonaktif. Cek Pengaturan HP › '
+              'Aplikasi › HydroMate.',
             ),
           ),
         );
@@ -58,39 +85,25 @@ class _DaftarIntegrasiState extends State<DaftarIntegrasi> {
         ),
         const SizedBox(height: 14),
         _KartuIntegrasi(
-          ikon: Icons.calendar_month_outlined,
-          judul: 'Kalender kuliah',
-          sumber: 'Google Calendar',
-          isi: 'Cari jeda di antara kelas. Pengingat diam saat jadwalmu sibuk.',
-          aksi: 'Segera hadir',
-          onAksi: () => segeraHadir(context, 'Integrasi Google Calendar'),
-        ),
-        const SizedBox(height: 14),
-        _KartuIntegrasi(
-          ikon: Icons.monitor_heart_outlined,
-          judul: 'Kesehatan & aktivitas',
-          sumber: 'Health Connect',
-          isi:
-              'Gunakan ringkasan aktivitas untuk membantu menyesuaikan '
-              'estimasi target.',
-          aksi: 'Segera hadir',
-          onAksi: () => segeraHadir(context, 'Integrasi Health Connect'),
-        ),
-        const SizedBox(height: 14),
-        _KartuIntegrasi(
           ikon: Icons.location_on_outlined,
           judul: 'Lokasi saat digunakan',
           sumber: 'Peta isi ulang & cuaca lokal',
           isi:
-              'Cari titik isi ulang terdekat dan konteks cuaca. Tanpa '
+              'Cari titik isi ulang terdekat dan konteks cuaca lokal. Tanpa '
               'pelacakan terus-menerus.',
-          aksi: 'Segera hadir',
-          onAksi: () => segeraHadir(context, 'Izin lokasi'),
+          status: switch (_lokasi) {
+            null => 'Belum diminta',
+            true => 'Diizinkan',
+            false => 'Ditolak',
+          },
+          aksi: _lokasi == true ? null : 'Izinkan lokasi ›',
+          onAksi: _izinkanLokasi,
+          aktif: _lokasi == true,
         ),
         const SizedBox(height: 16),
         const CatatanKecil(
           'Izin dipilih lewat layanan terkait. Akses bisa dicabut kapan saja '
-          'di Pengaturan.',
+          'di Pengaturan HP.',
           ikon: Icons.verified_user_outlined,
         ),
       ],

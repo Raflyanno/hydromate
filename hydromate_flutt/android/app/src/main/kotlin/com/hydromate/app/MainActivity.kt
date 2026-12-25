@@ -1,4 +1,4 @@
-package com.example.hydromate_flutt
+package com.hydromate.app
 
 import io.flutter.embedding.android.FlutterActivity
 

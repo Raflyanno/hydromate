@@ -1,11 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'app/home_shell.dart';
 import 'app/theme.dart';
 import 'core/app_state.dart';
+import 'core/purchase_service.dart';
 import 'core/supabase_config.dart';
+import 'core/sync_service.dart';
 import 'features/focus/pomodoro_timer.dart';
 import 'features/profile/onboarding_page.dart';
 import 'features/reminder/reminder_service.dart';
@@ -17,9 +20,11 @@ Future<void> main() async {
   final state = AppState();
   await state.load();
 
-  // Supabase opsional (leaderboard & titik refill); tanpa konfigurasi app
-  // tetap berjalan dengan data lokal
+  // Supabase opsional (leaderboard, titik refill, & sync akun); tanpa
+  // konfigurasi app tetap berjalan dengan data lokal
   await SupabaseConfig.init();
+  SyncService.pantau(state);
+  unawaited(PurchaseService.init(state));
 
   // Timer Pomodoro hidup di level aplikasi agar tetap berjalan saat halaman
   // Fokus ditutup

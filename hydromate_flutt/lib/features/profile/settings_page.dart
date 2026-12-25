@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -8,11 +8,15 @@ import '../../app/theme.dart';
 import '../../app/ui.dart';
 import '../../core/app_state.dart';
 import '../../core/models.dart';
+import '../../core/sync_service.dart';
 import '../reminder/reminder_planner.dart';
 import '../reminder/reminder_service.dart';
+import '../social/social_service.dart';
 import '../tracker/drink_style.dart';
+import 'auth_sheet.dart';
 import 'demo_data.dart';
 import 'integrasi.dart';
+import 'pro_sheet.dart';
 import 'profile_form.dart';
 
 // Halaman "Profil & pengaturan"
@@ -115,7 +119,49 @@ class SettingsPage extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+            KartuPutih(
+              onTap: state.isPro ? null : () => showProSheet(context),
+              child: Row(
+                children: [
+                  IkonKotak(
+                    Icons.workspace_premium_rounded,
+                    ukuran: 46,
+                    warna: state.isPro
+                        ? AppColors.sukses
+                        : const Color(0xFFD9822B),
+                    latar: state.isPro
+                        ? const Color(0xFFE5F6EC)
+                        : AppColors.hangat,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          state.isPro
+                              ? 'HydroMate Pro aktif'
+                              : 'Upgrade ke HydroMate Pro',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                          ),
+                        ),
+                        Text(
+                          state.isPro
+                              ? 'Statistik 30 hari, sync cloud & ekspor terbuka'
+                              : 'Buka statistik 30 hari, sync cloud & ekspor JSON',
+                          style: const TextStyle(color: AppColors.teksRedup),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!state.isPro) const _Panah(),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             KartuTint(
               child: Row(
                 children: [
@@ -209,7 +255,7 @@ class SettingsPage extends StatelessWidget {
                   BarisPengaturan(
                     ikon: Icons.power_outlined,
                     judul: 'Kelola izin & integrasi',
-                    keterangan: 'Notifikasi, kalender, kesehatan, lokasi',
+                    keterangan: 'Notifikasi pengingat & lokasi',
                     kanan: Text(
                       'Kelola ›',
                       style: TextStyle(
@@ -232,6 +278,17 @@ class SettingsPage extends StatelessWidget {
             const SizedBox(height: 14),
             GrupPengaturan(
               baris: [
+                BarisPengaturan(
+                  ikon: Icons.cloud_sync_outlined,
+                  judul: state.isPro
+                      ? 'Akun & sinkronisasi'
+                      : 'Akun & sinkronisasi ★',
+                  keterangan: SyncService.sudahMasuk
+                      ? 'Terhubung sebagai ${SyncService.email}'
+                      : 'Cadangkan data agar aman saat ganti HP (Pro)',
+                  kanan: const _Panah(),
+                  onTap: () => _kelolaAkun(context, state),
+                ),
                 BarisPengaturan(
                   ikon: Icons.lock_outline,
                   judul: 'Privasi & data pribadi',
@@ -258,6 +315,63 @@ class SettingsPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _kelolaAkun(BuildContext context, AppState state) async {
+    if (!state.isPro && !SyncService.sudahMasuk) {
+      final pro = await showProSheet(context);
+      if (!pro || !context.mounted) return;
+    }
+    if (!SyncService.sudahMasuk) {
+      final ok = await showAuthSheet(context, awalDaftar: true);
+      if (ok && context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Akun terhubung & data tersinkron.')),
+          );
+      }
+      return;
+    }
+    final aksi = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Akun & sinkronisasi'),
+        content: Text('Masuk sebagai ${SyncService.email ?? '-'}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'keluar'),
+            child: const Text('Keluar akun'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () => Navigator.pop(context, 'sync'),
+            child: const Text('Sinkronkan'),
+          ),
+        ],
+      ),
+    );
+    if (aksi == 'sync') {
+      final ok = await SyncService.unggah(state);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                ok ? 'Data berhasil dicadangkan.' : 'Gagal sinkronisasi.',
+              ),
+            ),
+          );
+      }
+    } else if (aksi == 'keluar') {
+      await SyncService.keluar();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('Berhasil keluar akun.')));
+      }
+    }
   }
 
   void _bantuan(BuildContext context) {
@@ -436,6 +550,10 @@ class _PrivasiPage extends StatelessWidget {
 
   Future<void> _ekspor(BuildContext context) async {
     final state = context.read<AppState>();
+    if (!state.isPro) {
+      final pro = await showProSheet(context);
+      if (!pro || !context.mounted) return;
+    }
     final data = const JsonEncoder.withIndent('  ').convert({
       'profil': state.profile?.toJson(),
       'targetMl': state.targetMl,
@@ -476,6 +594,8 @@ class _PrivasiPage extends StatelessWidget {
     final state = context.read<AppState>();
     // Tutup semua halaman; profil kosong membuat aplikasi kembali ke awal
     Navigator.of(context).popUntil((r) => r.isFirst);
+    await SyncService.hapusDataCloud();
+    await SocialService.hapusProfil();
     await state.reset();
   }
 
@@ -499,7 +619,7 @@ class _PrivasiPage extends StatelessWidget {
                 BarisPengaturan(
                   ikon: Icons.file_download_outlined,
                   judul: 'Ekspor data',
-                  keterangan: 'Salin semua data sebagai JSON',
+                  keterangan: 'Salin semua data sebagai JSON (Pro)',
                   kanan: const _Panah(),
                   onTap: () => _ekspor(context),
                 ),

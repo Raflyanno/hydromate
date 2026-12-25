@@ -1,11 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
 import '../../app/ui.dart';
 import '../../core/app_state.dart';
+import '../../core/location_service.dart';
 import '../profile/settings_page.dart';
 import '../tracker/catat_page.dart';
 import 'refill_data.dart';
@@ -19,17 +22,23 @@ class MapPage extends StatefulWidget {
 }
 
 class _MapPageState extends State<MapPage> {
+  static const _jarak = Distance();
+
   final _peta = MapController();
   List<TitikRefill> _titik = titikBawaan;
   TitikRefill? _dipilih;
   JenisRefill? _filter;
   bool _hanyaGratis = false;
+  LatLng? _lokasiSaya;
 
   @override
   void initState() {
     super.initState();
     muatTitikRefill().then((t) {
       if (mounted) setState(() => _titik = t);
+    });
+    LocationService.ambilPosisiSekarang().then((pos) {
+      if (mounted && pos != null) setState(() => _lokasiSaya = pos);
     });
   }
 
@@ -39,10 +48,49 @@ class _MapPageState extends State<MapPage> {
     super.dispose();
   }
 
-  List<TitikRefill> get _tampil => _titik
-      .where((t) => _filter == null || t.jenis == _filter)
-      .where((t) => !_hanyaGratis || t.gratis)
-      .toList();
+  List<TitikRefill> get _tampil {
+    final daftar = _titik
+        .where((t) => _filter == null || t.jenis == _filter)
+        .where((t) => !_hanyaGratis || t.gratis)
+        .toList();
+    final saya = _lokasiSaya;
+    if (saya != null) {
+      daftar.sort(
+        (a, b) => _jarak
+            .as(LengthUnit.Meter, saya, a.posisi)
+            .compareTo(_jarak.as(LengthUnit.Meter, saya, b.posisi)),
+      );
+    }
+    return daftar;
+  }
+
+  String? _labelJarak(TitikRefill t) {
+    final saya = _lokasiSaya;
+    if (saya == null) return null;
+    final m = _jarak.as(LengthUnit.Meter, saya, t.posisi).round();
+    if (m < 1000) return '$m m';
+    return '${(m / 1000).toStringAsFixed(1)} km';
+  }
+
+  Future<void> _aktifkanLokasi() async {
+    final pos = await LocationService.ambilPosisiSekarang(mintaIzin: true);
+    if (!mounted) return;
+    if (pos == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Izin lokasi belum aktif. Cek Pengaturan HP › Aplikasi › '
+              'HydroMate.',
+            ),
+          ),
+        );
+      return;
+    }
+    setState(() => _lokasiSaya = pos);
+    _peta.move(pos, 17);
+  }
 
   void _pilih(TitikRefill t) {
     HapticFeedback.selectionClick();
@@ -72,27 +120,38 @@ class _MapPageState extends State<MapPage> {
         const SizedBox(height: 12),
         Row(
           children: [
-            const Icon(Icons.my_location, color: AppColors.primary),
+            Icon(
+              _lokasiSaya != null
+                  ? Icons.my_location
+                  : Icons.location_on_outlined,
+              color: AppColors.primary,
+            ),
             const SizedBox(width: 14),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Lokasi belum diizinkan',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                    _lokasiSaya != null
+                        ? 'Lokasi aktif'
+                        : 'Lokasi belum diaktifkan',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
                   ),
                   Text(
-                    'Menampilkan titik di sekitar kampus Unsoed.',
-                    style: TextStyle(color: AppColors.teksRedup),
+                    _lokasiSaya != null
+                        ? 'Diurutkan dari titik terdekat darimu.'
+                        : 'Menampilkan titik isi ulang di sekitar kampus.',
+                    style: const TextStyle(color: AppColors.teksRedup),
                   ),
                 ],
               ),
             ),
             TautanTeks(
-              'Segera hadir',
-              warna: AppColors.teksRedup,
-              onTap: () => segeraHadir(context, 'Izin lokasi'),
+              _lokasiSaya != null ? 'Pusatkan ›' : 'Izinkan ›',
+              onTap: _aktifkanLokasi,
             ),
           ],
         ),
@@ -138,10 +197,34 @@ class _MapPageState extends State<MapPage> {
                     TileLayer(
                       urlTemplate:
                           'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.example.hydromate_flutt',
+                      userAgentPackageName: 'com.hydromate.app',
                     ),
                     MarkerLayer(
                       markers: [
+                        if (_lokasiSaya != null)
+                          Marker(
+                            point: _lokasiSaya!,
+                            width: 24,
+                            height: 24,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 3,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.4,
+                                    ),
+                                    blurRadius: 8,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         for (final t in tampil)
                           Marker(
                             point: t.posisi,
@@ -182,9 +265,14 @@ class _MapPageState extends State<MapPage> {
                   bottom: 14,
                   child: TombolKotak(
                     ikon: Icons.gps_fixed,
-                    tooltip: 'Kembali ke kampus',
+                    tooltip: _lokasiSaya != null
+                        ? 'Pusatkan ke lokasiku'
+                        : 'Kembali ke kampus',
                     warnaIkon: AppColors.primary,
-                    onTap: () => _peta.move(pusatKampus, 16.5),
+                    onTap: () => _peta.move(
+                      _lokasiSaya ?? pusatKampus,
+                      _lokasiSaya != null ? 17 : 16.5,
+                    ),
                   ),
                 ),
               ],
@@ -202,7 +290,11 @@ class _MapPageState extends State<MapPage> {
                     textAlign: TextAlign.center,
                   ),
                 )
-              : _DetailTitik(key: ValueKey(dipilih.nama), titik: dipilih),
+              : _DetailTitik(
+                  key: ValueKey(dipilih.nama),
+                  titik: dipilih,
+                  jarak: _labelJarak(dipilih),
+                ),
         ),
         if (tampil.length > 1) ...[
           const JudulBagian('Titik lainnya'),
@@ -233,7 +325,8 @@ class _MapPageState extends State<MapPage> {
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           Text(
-                            '${t.jenis.label} · ${t.jamBuka}',
+                            '${t.jenis.label} · ${t.jamBuka}'
+                            '${_labelJarak(t) == null ? '' : ' · ${_labelJarak(t)}'}',
                             style: const TextStyle(color: AppColors.teksRedup),
                           ),
                         ],
@@ -309,8 +402,25 @@ class _LabelHarga extends StatelessWidget {
 
 class _DetailTitik extends StatelessWidget {
   final TitikRefill titik;
+  final String? jarak;
 
-  const _DetailTitik({super.key, required this.titik});
+  const _DetailTitik({super.key, required this.titik, this.jarak});
+
+  Future<void> _bukaRute(BuildContext context) async {
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': '${titik.posisi.latitude},${titik.posisi.longitude}',
+      'travelmode': 'walking',
+    });
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Tidak dapat membuka aplikasi peta.')),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -342,7 +452,8 @@ class _DetailTitik extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${titik.jenis.label} · ${titik.keterangan}',
+            '${titik.jenis.label} · ${titik.keterangan}'
+            '${jarak == null ? '' : ' · $jarak'}',
             style: const TextStyle(color: AppColors.teksRedup, fontSize: 15),
           ),
           const SizedBox(height: 16),
@@ -353,9 +464,9 @@ class _DetailTitik extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           TextButton.icon(
-            onPressed: () => segeraHadir(context, 'Rute jalan kaki'),
+            onPressed: () => _bukaRute(context),
             icon: const Icon(Icons.near_me_outlined),
-            label: const Text('Lihat rute jalan kaki · segera hadir'),
+            label: const Text('Lihat rute jalan kaki'),
           ),
           const SizedBox(height: 4),
           const Text(

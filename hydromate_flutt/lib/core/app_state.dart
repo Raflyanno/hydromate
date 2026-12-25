@@ -106,6 +106,7 @@ class AppState extends ChangeNotifier {
     schedules = [];
     kodeGrup = null;
     targetKustom = null;
+    isPro = false;
     await _prefs.remove(_kunciSimpan);
     notifyListeners();
   }
@@ -122,6 +123,15 @@ class AppState extends ChangeNotifier {
 
   // Kode grup leaderboard (null bila belum bergabung)
   String? kodeGrup;
+
+  // Status langganan / pembelian HydroMate Pro
+  bool isPro = false;
+
+  void setPro(bool value) {
+    if (isPro == value) return;
+    isPro = value;
+    _ubah();
+  }
 
   void setKodeGrup(String? kode) {
     kodeGrup = kode;
@@ -145,42 +155,49 @@ class AppState extends ChangeNotifier {
     final raw = await _prefs.getString(_kunciSimpan);
     if (raw == null) return;
     try {
-      // Parse ke variabel lokal dulu agar state tidak setengah terisi bila gagal
-      final data = jsonDecode(raw) as Map<String, dynamic>;
-      final p = data['profile'];
-      final profilBaru = p == null
-          ? null
-          : UserProfile.fromJson(p as Map<String, dynamic>);
-      final targetBaru = data['targetMl'] as int? ?? targetMl;
-      final logsBaru = (data['logs'] as List? ?? [])
-          .map((e) => DrinkLog.fromJson(e as Map<String, dynamic>))
-          .toList();
-      final schedulesBaru = (data['schedules'] as List? ?? [])
-          .map((e) => ClassSchedule.fromJson(e as Map<String, dynamic>))
-          .toList();
-
-      profile = profilBaru;
-      targetMl = targetBaru;
-      logs = logsBaru;
-      schedules = schedulesBaru;
-      kodeGrup = data['kodeGrup'] as String?;
-      targetKustom = data['targetKustom'] as int?;
+      muatDariJson(jsonDecode(raw) as Map<String, dynamic>);
     } catch (e) {
       // Data rusak: abaikan dan mulai dari kondisi awal
       debugPrint('Gagal memuat state: $e');
     }
-    notifyListeners();
   }
 
+  // Terapkan state dari Map JSON (dipakai oleh load lokal & sync cloud)
+  void muatDariJson(Map<String, dynamic> data) {
+    final p = data['profile'];
+    final profilBaru = p == null
+        ? null
+        : UserProfile.fromJson(p as Map<String, dynamic>);
+    final targetBaru = data['targetMl'] as int? ?? targetMl;
+    final logsBaru = (data['logs'] as List? ?? [])
+        .map((e) => DrinkLog.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final schedulesBaru = (data['schedules'] as List? ?? [])
+        .map((e) => ClassSchedule.fromJson(e as Map<String, dynamic>))
+        .toList();
+
+    profile = profilBaru;
+    targetMl = targetBaru;
+    logs = logsBaru;
+    schedules = schedulesBaru;
+    kodeGrup = data['kodeGrup'] as String?;
+    targetKustom = data['targetKustom'] as int?;
+    isPro = data['isPro'] as bool? ?? false;
+    notifyListeners();
+    save();
+  }
+
+  Map<String, dynamic> toJson() => {
+    'profile': profile?.toJson(),
+    'targetMl': targetMl,
+    'logs': logs.map((e) => e.toJson()).toList(),
+    'schedules': schedules.map((e) => e.toJson()).toList(),
+    'kodeGrup': kodeGrup,
+    'targetKustom': targetKustom,
+    'isPro': isPro,
+  };
+
   Future<void> save() async {
-    final data = {
-      'profile': profile?.toJson(),
-      'targetMl': targetMl,
-      'logs': logs.map((e) => e.toJson()).toList(),
-      'schedules': schedules.map((e) => e.toJson()).toList(),
-      'kodeGrup': kodeGrup,
-      'targetKustom': targetKustom,
-    };
-    await _prefs.setString(_kunciSimpan, jsonEncode(data));
+    await _prefs.setString(_kunciSimpan, jsonEncode(toJson()));
   }
 }

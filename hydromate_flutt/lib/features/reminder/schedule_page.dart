@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
@@ -288,52 +288,10 @@ class _SchedulePageState extends State<SchedulePage> {
               onPilih: (o) => setState(() => _offset = o),
             ),
             const SizedBox(height: 16),
-            KartuTint(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.edit_calendar_outlined,
-                        color: AppColors.primary,
-                      ),
-                      SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Google Calendar belum terhubung',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                              ),
-                            ),
-                            Text(
-                              'Untuk sekarang, tambahkan jadwal kuliah manual '
-                              'lewat tombol +.',
-                              style: TextStyle(color: AppColors.teksRedup),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.teksRedup,
-                    ),
-                    onPressed: () =>
-                        segeraHadir(context, 'Integrasi Google Calendar'),
-                    child: const Text('Segera hadir'),
-                  ),
-                ],
-              ),
+            const CatatanKecil(
+              'Tambahkan jadwal kuliah secara manual lewat tombol + agar '
+              'pengingat otomatis bergeser ke luar jam kelas.',
+              ikon: Icons.edit_calendar_outlined,
             ),
             const SizedBox(height: 20),
             if (item.isEmpty)

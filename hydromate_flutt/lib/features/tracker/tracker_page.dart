@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
 import '../../app/ui.dart';
 import '../../core/app_state.dart';
+import '../../core/location_service.dart';
 import '../../core/models.dart';
 import '../focus/focus_page.dart';
 import '../focus/pomodoro_timer.dart';
@@ -35,9 +36,13 @@ class _TrackerPageState extends State<TrackerPage> {
     _muatCuaca();
   }
 
-  // Ambil suhu lalu hitung ulang target (+300 ml bila >= 30°C)
+  // Ambil suhu lokasi saat ini (atau default Purwokerto) lalu hitung ulang target
   Future<void> _muatCuaca() async {
-    final suhu = await ambilSuhuSekarang();
+    final pos = await LocationService.ambilPosisiSekarang();
+    final suhu = await ambilSuhuSekarang(
+      lat: pos?.latitude,
+      lng: pos?.longitude,
+    );
     if (!mounted || suhu == null) return;
     setState(() => _suhu = suhu);
     final state = context.read<AppState>();

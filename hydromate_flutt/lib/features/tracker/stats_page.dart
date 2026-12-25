@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
 import '../../app/ui.dart';
 import '../../core/app_state.dart';
 import '../../core/models.dart';
+import '../profile/pro_sheet.dart';
 import '../profile/settings_page.dart';
 import 'catat_page.dart';
 import 'drink_style.dart';
@@ -21,7 +22,7 @@ class StatsPage extends StatefulWidget {
 }
 
 class _StatsPageState extends State<StatsPage> {
-  bool _mingguan = true;
+  int _tab = 1; // 0 = Harian, 1 = Mingguan, 2 = Bulanan (Pro)
   int _mundur = 0; // jumlah minggu/hari ke belakang
 
   @override
@@ -57,31 +58,43 @@ class _StatsPageState extends State<StatsPage> {
           ),
         ),
         const SizedBox(height: 16),
-        SegmenPil<bool>(
-          pilihan: const [(false, 'Harian'), (true, 'Mingguan')],
-          terpilih: _mingguan,
-          onPilih: (v) => setState(() {
-            _mingguan = v;
-            _mundur = 0;
-          }),
+        SegmenPil<int>(
+          pilihan: [
+            const (0, 'Harian'),
+            const (1, 'Mingguan'),
+            (2, state.isPro ? 'Bulanan' : 'Bulanan ★'),
+          ],
+          terpilih: _tab,
+          onPilih: (v) async {
+            if (v == 2 && !state.isPro) {
+              final ok = await showProSheet(context);
+              if (!ok || !mounted) return;
+            }
+            setState(() {
+              _tab = v;
+              _mundur = 0;
+            });
+          },
         ),
         const SizedBox(height: 16),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
           child: KeyedSubtree(
-            key: ValueKey('$_mingguan$_mundur'),
-            child: _mingguan
-                ? _KartuMingguan(
-                    logs: state.logs,
-                    target: state.targetMl,
-                    mundur: _mundur,
-                    onGeser: (d) => setState(() => _mundur += d),
-                  )
-                : _KartuHarian(
-                    logs: state.logs,
-                    mundur: _mundur,
-                    onGeser: (d) => setState(() => _mundur += d),
-                  ),
+            key: ValueKey('$_tab$_mundur'),
+            child: switch (_tab) {
+              0 => _KartuHarian(
+                logs: state.logs,
+                mundur: _mundur,
+                onGeser: (d) => setState(() => _mundur += d),
+              ),
+              2 => _KartuBulanan(logs: state.logs, target: state.targetMl),
+              _ => _KartuMingguan(
+                logs: state.logs,
+                target: state.targetMl,
+                mundur: _mundur,
+                onGeser: (d) => setState(() => _mundur += d),
+              ),
+            },
           ),
         ),
         JudulBagian(
@@ -549,6 +562,89 @@ class RiwayatPage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// Ringkasan 30 hari terakhir (fitur HydroMate Pro)
+class _KartuBulanan extends StatelessWidget {
+  final List<DrinkLog> logs;
+  final int target;
+
+  const _KartuBulanan({required this.logs, required this.target});
+
+  @override
+  Widget build(BuildContext context) {
+    final harian = totalEfektifPerHari(logs, 30);
+    final total = harian.fold(0.0, (a, b) => a + b);
+    final rataRata = (total / 30).round();
+    final hariTercapai = harian.where((ml) => ml >= target).length;
+
+    return KartuPutih(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Ringkasan 30 hari terakhir',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+              ),
+              PilLabel('Pro', kapital: false),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _MetrikBulanan(
+                  label: 'Total efektif',
+                  nilai: '${(total / 1000).toStringAsFixed(1)} L',
+                ),
+              ),
+              Expanded(
+                child: _MetrikBulanan(
+                  label: 'Rata-rata / hari',
+                  nilai: '${formatRibuan(rataRata)} ml',
+                ),
+              ),
+              Expanded(
+                child: _MetrikBulanan(
+                  label: 'Target tercapai',
+                  nilai: '$hariTercapai / 30 hr',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetrikBulanan extends StatelessWidget {
+  final String label;
+  final String nilai;
+
+  const _MetrikBulanan({required this.label, required this.nilai});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.teksRedup, fontSize: 13),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          nilai,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+        ),
+      ],
     );
   }
 }

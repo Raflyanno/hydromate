@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
 import '../../app/ui.dart';
 import '../../core/app_state.dart';
+import 'auth_sheet.dart';
 import 'integrasi.dart';
 import 'profile_form.dart';
 
@@ -151,7 +152,7 @@ class _Sambutan extends StatelessWidget {
             ),
             TautanTeks(
               'Masuk',
-              onTap: () => segeraHadir(context, 'Masuk dengan akun'),
+              onTap: () => showAuthSheet(context),
             ),
           ],
         ),

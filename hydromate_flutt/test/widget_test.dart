@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hydromate_flutt/core/app_state.dart';
 import 'package:hydromate_flutt/core/models.dart';
 import 'package:hydromate_flutt/features/focus/pomodoro_timer.dart';
 import 'package:hydromate_flutt/features/tracker/drink_volume_sheet.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
   test('PomodoroTimer: fokus selesai -> istirahat -> fokus menunggu', () {
@@ -157,5 +160,21 @@ void main() {
     final j2 = ClassSchedule.fromJson(j.toJson());
     expect(j2.hari, 1);
     expect(j2.jamSelesai, 520);
+  });
+
+  test('AppState toJson/muatDariJson menjaga status isPro', () {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final s1 = AppState()
+      ..profile = const UserProfile(
+        nama: 'Bima',
+        beratKg: 65,
+        usia: 22,
+        aktivitas: Aktivitas.sedang,
+      )
+      ..isPro = true;
+    final s2 = AppState()..muatDariJson(s1.toJson());
+    expect(s2.isPro, isTrue);
+    expect(s2.profile?.nama, 'Bima');
   });
 }

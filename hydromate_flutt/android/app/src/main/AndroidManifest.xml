@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Untuk tile peta OpenStreetMap dan cuaca Open-Meteo -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Google Play Billing (HydroMate Pro) -->
+    <uses-permission android:name="com.android.vending.BILLING"/>
+    <!-- Lokasi saat digunakan untuk peta isi ulang & cuaca lokal -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <!-- Notifikasi pengingat minum terjadwal (flutter_local_notifications) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -55,6 +60,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

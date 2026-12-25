@@ -1,0 +1,36 @@
+# HydroMate
+
+Aplikasi pelacak hidrasi harian untuk mahasiswa, dilengkapi jadwal kuliah (pengingat otomatis bergeser ke luar jam kelas), timer fokus Pomodoro, statistik hidrasi efektif, leaderboard grup/kampus, dan peta titik isi ulang.
+
+## Persiapan Backend (Supabase)
+
+1. Buat project baru di Supabase.
+2. Jalankan SQL pada [supabase/schema.sql](supabase/schema.sql) di **SQL Editor**.
+3. Aktifkan **Authentication -> Sign In / Providers -> Allow anonymous sign-ins**.
+4. Jalankan aplikasi dengan `--dart-define`:
+
+```bash
+flutter run \
+  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
+  --dart-define=SUPABASE_KEY=<publishable_or_anon_key>
+```
+
+> Tanpa `--dart-define`, aplikasi tetap berjalan dalam mode lokal/offline dengan data contoh.
+
+## Persiapan Rilis Play Store (Android)
+
+1. Pastikan `applicationId` di `android/app/build.gradle.kts` (`com.hydromate.app`) sesuai dengan ID aplikasi Anda di Play Console.
+2. Buat upload keystore:
+
+```bash
+keytool -genkey -v -keystore upload-keystore.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+3. Salin `android/key.properties.example` menjadi `android/key.properties` dan isi kredensial keystore Anda.
+4. Bangun App Bundle (`.aab`) rilis:
+
+```bash
+flutter build appbundle --release \
+  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
+  --dart-define=SUPABASE_KEY=<publishable_or_anon_key>
+```

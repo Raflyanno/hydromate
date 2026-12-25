@@ -119,6 +119,19 @@ class SocialService {
       return true; // jangan blokir pengguna bila jaringan bermasalah
     }
   }
+
+  // Hapus profil pengguna ini dari leaderboard Supabase saat data direset
+  static Future<void> hapusProfil() async {
+    if (!online) return;
+    try {
+      final id = SupabaseConfig.client.auth.currentUser?.id;
+      if (id == null) return;
+      await SupabaseConfig.client.from(_tabel).delete().eq('id', id);
+      await SupabaseConfig.client.auth.signOut();
+    } catch (e) {
+      debugPrint('Gagal menghapus profil leaderboard: $e');
+    }
+  }
 }
 
 // Data contoh untuk mode offline / Supabase belum dikonfigurasi
