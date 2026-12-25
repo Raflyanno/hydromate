@@ -104,12 +104,13 @@ class ReminderService {
       for (final n in tertunda) {
         if (n.id < _idFokus) await _plugin.cancel(id: n.id);
       }
+      final mode = await _modeJadwal();
       for (var i = 0; i < rencana.length; i++) {
         await _plugin.zonedSchedule(
           id: i,
           scheduledDate: rencana[i].waktu,
           notificationDetails: _detail,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          androidScheduleMode: mode,
           title: 'Waktunya minum 💧',
           body: rencana[i].pesan,
         );
@@ -186,14 +187,30 @@ class ReminderService {
     });
   }
 
-  // Minta izin notifikasi (Android 13+); true bila diizinkan
+  // Pakai exact alarm bila diizinkan agar notifikasi muncul tepat waktu,
+  // selain itu fallback ke inexactAllowWhileIdle agar tidak error.
+  static Future<AndroidScheduleMode> _modeJadwal() async {
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final exact = await android?.canScheduleExactNotifications() ?? false;
+      return exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle;
+    } catch (_) {
+      return AndroidScheduleMode.inexactAllowWhileIdle;
+    }
+  }
+
+  // Minta izin notifikasi (Android 13+) & exact alarm (Android 12+)
   static Future<bool> mintaIzin() async {
     if (!_siap) return false;
-    final ok = await _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    final ok = await android?.requestNotificationsPermission();
+    try {
+      await android?.requestExactAlarmsPermission();
+    } catch (_) {}
     return ok ?? false;
   }
 
@@ -208,7 +225,7 @@ class ReminderService {
         id: _idFokus,
         scheduledDate: tz.TZDateTime.from(akhir, tz.local),
         notificationDetails: _detail,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: await _modeJadwal(),
         title: fokus ? 'Sesi fokus selesai 🎉' : 'Istirahat selesai',
         body: fokus
             ? 'Waktunya istirahat: berdiri, regangkan otot, dan minum 💧'
@@ -233,7 +250,7 @@ class ReminderService {
         scheduledDate: tz.TZDateTime.now(tz.local)
             .add(const Duration(seconds: 5)),
         notificationDetails: _detail,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: await _modeJadwal(),
         title: 'Waktunya minum 💧',
         body: 'Ini contoh pengingat HydroMate.',
       );
