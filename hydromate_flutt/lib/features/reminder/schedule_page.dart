@@ -6,6 +6,7 @@ import '../../app/ui.dart';
 import '../../core/app_state.dart';
 import '../../core/models.dart';
 import '../tracker/drink_style.dart';
+import 'calendar_service.dart';
 import 'reminder_planner.dart';
 import 'reminder_service.dart';
 import 'schedule_form_sheet.dart';
@@ -288,10 +289,36 @@ class _SchedulePageState extends State<SchedulePage> {
               onPilih: (o) => setState(() => _offset = o),
             ),
             const SizedBox(height: 16),
-            const CatatanKecil(
-              'Tambahkan jadwal kuliah secara manual lewat tombol + agar '
-              'pengingat otomatis bergeser ke luar jam kelas.',
-              ikon: Icons.edit_calendar_outlined,
+            KartuTint(
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_month_outlined,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Text(
+                      'Impor jadwal otomatis dari Google Calendar atau '
+                      'tambah manual lewat tombol +.',
+                      style: TextStyle(color: AppColors.teksRedup),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TautanTeks(
+                    'Impor ›',
+                    onTap: () async {
+                      final hasil = await CalendarService.imporMingguIni(
+                        context.read<AppState>(),
+                      );
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(SnackBar(content: Text(hasil.pesan)));
+                    },
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 20),
             if (item.isEmpty)

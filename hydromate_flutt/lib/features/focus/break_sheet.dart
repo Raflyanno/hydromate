@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/ad_service.dart';
 import '../../core/app_state.dart';
+import '../../core/health_service.dart';
 import '../../core/models.dart';
 import '../tracker/drink_volume_sheet.dart';
 import 'pomodoro_timer.dart';
@@ -49,9 +51,9 @@ class _BreakSheetState extends State<BreakSheet> {
     final ml = await showDrinkVolumeSheet(context, 'Air putih');
     if (ml == null || !mounted) return;
     final state = context.read<AppState>();
-    state.addLog(
-      DrinkLog(jenis: 'Air putih', ml: ml, waktu: DateTime.now()),
-    );
+    final waktu = DateTime.now();
+    state.addLog(DrinkLog(jenis: 'Air putih', ml: ml, waktu: waktu));
+    unawaited(HealthService.catatAir(ml, waktu));
     AdService.tampilkanJikaPerlu(state);
     setState(() => _minum = true);
   }

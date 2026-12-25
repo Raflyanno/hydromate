@@ -45,3 +45,4 @@ flutter build appbundle --release \
 - [ ] Buat `upload-keystore.jks` dan `android/key.properties`.
 - [ ] Host [PRIVACY_POLICY.md](PRIVACY_POLICY.md) ke URL publik (misal GitHub Pages) dan masukkan URL-nya di Play Console.
 - [ ] Buat produk IAP `hydromate_pro_monthly` dan `hydromate_pro_lifetime` di **Play Console -> Monetize -> Products**.
+- [ ] Daftarkan SHA-1 keystore rilis di Google Cloud Console (OAuth Android) agar impor **Google Calendar** berfungsi di build rilis.

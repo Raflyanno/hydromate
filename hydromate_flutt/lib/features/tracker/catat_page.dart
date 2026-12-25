@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +8,7 @@ import '../../app/theme.dart';
 import '../../app/ui.dart';
 import '../../core/ad_service.dart';
 import '../../core/app_state.dart';
+import '../../core/health_service.dart';
 import '../../core/models.dart';
 import 'celebration.dart';
 import 'drink_style.dart';
@@ -99,6 +102,7 @@ class _CatatPageState extends State<CatatPage> {
       waktu: DateTime(now.year, now.month, now.day, _waktu.hour, _waktu.minute),
     );
     state.addLog(log);
+    unawaited(HealthService.catatAir(log.ml, log.waktu));
     HapticFeedback.mediumImpact();
     AdService.tampilkanJikaPerlu(state);
     Navigator.pushReplacement(

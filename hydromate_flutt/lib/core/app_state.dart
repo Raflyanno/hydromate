@@ -16,8 +16,9 @@ class AppState extends ChangeNotifier {
   List<DrinkLog> logs = [];
   List<ClassSchedule> schedules = [];
 
-  // Suhu terakhir dari layanan cuaca (tidak disimpan)
+  // Suhu terakhir dari layanan cuaca & bonus aktivitas Health Connect
   double? suhuTerakhir;
+  int bonusAktivitasMl = 0;
 
   // Log yang dicatat hari ini, urut dari yang terlama
   List<DrinkLog> get logsHariIni {
@@ -64,11 +65,20 @@ class AppState extends ChangeNotifier {
   int? targetKustom;
 
   // Hitung ulang target: pakai target manual bila ada, selain itu rumus
-  // berdasarkan profil dan suhu terakhir
+  // berdasarkan profil, suhu terakhir, dan bonus aktivitas Health Connect
   void perbaruiTarget() {
     final p = profile;
     if (p == null) return;
-    setTarget(targetKustom ?? hitungTargetHarian(p, suhuC: suhuTerakhir));
+    setTarget(
+      targetKustom ??
+          (hitungTargetHarian(p, suhuC: suhuTerakhir) + bonusAktivitasMl),
+    );
+  }
+
+  void setBonusAktivitas(int ml) {
+    if (bonusAktivitasMl == ml) return;
+    bonusAktivitasMl = ml;
+    perbaruiTarget();
   }
 
   void setTargetKustom(int? ml) {

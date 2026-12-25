@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydromate_flutt/core/app_state.dart';
+import 'package:hydromate_flutt/core/health_service.dart';
 import 'package:hydromate_flutt/core/models.dart';
 import 'package:hydromate_flutt/features/focus/pomodoro_timer.dart';
 import 'package:hydromate_flutt/features/map/refill_data.dart';
+import 'package:hydromate_flutt/features/reminder/calendar_service.dart';
 import 'package:hydromate_flutt/features/tracker/drink_volume_sheet.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -193,5 +195,30 @@ void main() {
     expect(t.jenis, JenisRefill.dispenser);
     expect(t.gratis, isTrue);
     expect(t.posisi.latitude, -7.429);
+  });
+
+  test('CalendarService.parseAcaraKalender melewati acara seharian', () {
+    final jadwal = CalendarService.parseAcaraKalender([
+      {
+        'summary': 'Libur Nasional',
+        'start': {'date': '2026-12-25'},
+        'end': {'date': '2026-12-26'},
+      },
+      {
+        'summary': 'Algoritma & Struktur Data',
+        'start': {'dateTime': '2026-12-28T08:00:00'},
+        'end': {'dateTime': '2026-12-28T10:30:00'},
+      },
+    ]);
+    expect(jadwal.length, 1);
+    expect(jadwal.first.nama, 'Algoritma & Struktur Data');
+    expect(jadwal.first.jamMulai, 8 * 60);
+    expect(jadwal.first.jamSelesai, 10 * 60 + 30);
+  });
+
+  test('hitungBonusLangkah menambah target pada aktivitas tinggi', () {
+    expect(hitungBonusLangkah(5000), 0);
+    expect(hitungBonusLangkah(8000), 250);
+    expect(hitungBonusLangkah(12000), 400);
   });
 }
