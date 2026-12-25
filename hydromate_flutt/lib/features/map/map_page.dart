@@ -104,6 +104,32 @@ class _MapPageState extends State<MapPage> {
     _peta.move(t.posisi, 18);
   }
 
+  Future<void> _ajukanTitik() async {
+    LatLng posisi;
+    try {
+      posisi = _lokasiSaya ?? _peta.camera.center;
+    } catch (_) {
+      posisi = _lokasiSaya ?? pusatKampus;
+    }
+    final dikirim = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _AjukanTitikSheet(
+        posisiAwal: posisi,
+        pakaiGps: _lokasiSaya != null,
+      ),
+    );
+    if (dikirim == true && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Usulan titik dikirim dan menunggu peninjauan.'),
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final nama = context.select<AppState, String>((s) => s.profile?.nama ?? '');
@@ -343,6 +369,12 @@ class _MapPageState extends State<MapPage> {
               ),
             ),
         ],
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _ajukanTitik,
+          icon: const Icon(Icons.add_location_alt_outlined),
+          label: const Text('Ajukan titik isi ulang baru'),
+        ),
       ],
     );
   }
@@ -480,6 +512,163 @@ class _DetailTitik extends StatelessWidget {
             style: TextStyle(color: AppColors.teksRedup, fontSize: 13),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// Form pengajuan titik isi ulang baru oleh komunitas
+class _AjukanTitikSheet extends StatefulWidget {
+  final LatLng posisiAwal;
+  final bool pakaiGps;
+
+  const _AjukanTitikSheet({required this.posisiAwal, required this.pakaiGps});
+
+  @override
+  State<_AjukanTitikSheet> createState() => _AjukanTitikSheetState();
+}
+
+class _AjukanTitikSheetState extends State<_AjukanTitikSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _nama = TextEditingController();
+  final _keterangan = TextEditingController();
+  final _jamBuka = TextEditingController(text: '07.30–17.00');
+  JenisRefill _jenis = JenisRefill.dispenser;
+  bool _gratis = true;
+  bool _kirim = false;
+  String? _galat;
+
+  @override
+  void dispose() {
+    _nama.dispose();
+    _keterangan.dispose();
+    _jamBuka.dispose();
+    super.dispose();
+  }
+
+  Future<void> _simpan() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _kirim = true;
+      _galat = null;
+    });
+    final titik = TitikRefill(
+      nama: _nama.text.trim(),
+      keterangan: _keterangan.text.trim(),
+      jenis: _jenis,
+      gratis: _gratis,
+      jamBuka: _jamBuka.text.trim().isEmpty ? '-' : _jamBuka.text.trim(),
+      posisi: widget.posisiAwal,
+    );
+    final err = await ajukanTitikRefill(titik);
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        _kirim = false;
+        _galat = err;
+      });
+      return;
+    }
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + inset),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Ajukan titik isi ulang',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              widget.pakaiGps
+                  ? 'Memakai koordinat GPS lokasimu saat ini.'
+                  : 'Memakai koordinat pusat peta saat ini.',
+              style: const TextStyle(color: AppColors.teksRedup),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _nama,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Nama lokasi',
+                hintText: 'Contoh: Gedung Teknik Sipil Lt. 1',
+              ),
+              validator: (v) => (v ?? '').trim().length < 3
+                  ? 'Masukkan minimal 3 karakter'
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _keterangan,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Keterangan (opsional)',
+                hintText: 'Contoh: Dispenser dekat tangga timur',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _jamBuka,
+              decoration: const InputDecoration(
+                labelText: 'Jam buka',
+                hintText: '07.30–17.00',
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final j in JenisRefill.values)
+                  ChoiceChip(
+                    label: Text(j.label),
+                    selected: _jenis == j,
+                    onSelected: (_) => setState(() => _jenis = j),
+                  ),
+              ],
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Gratis untuk mahasiswa/umum',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              value: _gratis,
+              onChanged: (v) => setState(() => _gratis = v),
+            ),
+            if (_galat != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _galat!,
+                style: const TextStyle(
+                  color: Colors.red,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _kirim ? null : _simpan,
+              child: _kirim
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Kirim usulan'),
+            ),
+          ],
+        ),
       ),
     );
   }

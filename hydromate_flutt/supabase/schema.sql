@@ -43,7 +43,7 @@ create policy "hapus profil sendiri" on public.profil_sosial
 alter publication supabase_realtime add table public.profil_sosial;
 
 -- =========================================================================
--- 2. Titik isi ulang air minum (dikelola admin lewat dashboard)
+-- 2. Titik isi ulang air minum (dikelola admin + usulan komunitas)
 -- =========================================================================
 create table if not exists public.titik_refill (
   id bigint generated always as identity primary key,
@@ -53,14 +53,19 @@ create table if not exists public.titik_refill (
   gratis boolean not null default true,
   jam_buka text not null default '07.00–17.00',
   lat double precision not null,
-  lng double precision not null
+  lng double precision not null,
+  disetujui boolean not null default true
 );
 
 alter table public.titik_refill enable row level security;
 
 drop policy if exists "titik refill dapat dibaca" on public.titik_refill;
 create policy "titik refill dapat dibaca" on public.titik_refill
-  for select to anon, authenticated using (true);
+  for select to anon, authenticated using (disetujui = true);
+
+drop policy if exists "ajukan titik refill" on public.titik_refill;
+create policy "ajukan titik refill" on public.titik_refill
+  for insert to authenticated with check (disetujui = false);
 
 -- Data awal area kampus Unsoed Grendeng (koordinat perkiraan, cek ulang di lapangan)
 insert into public.titik_refill (nama, keterangan, jenis, gratis, jam_buka, lat, lng)

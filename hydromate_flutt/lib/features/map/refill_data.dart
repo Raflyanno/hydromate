@@ -108,15 +108,43 @@ const titikBawaan = [
   ),
 ];
 
-// Ambil titik dari Supabase bila tersedia, selain itu pakai data bawaan
+// Ambil titik disetujui dari Supabase bila tersedia, selain itu pakai bawaan
 Future<List<TitikRefill>> muatTitikRefill() async {
   if (!SupabaseConfig.aktif) return titikBawaan;
   try {
-    final rows = await SupabaseConfig.client.from('titik_refill').select();
+    final rows = await SupabaseConfig.client
+        .from('titik_refill')
+        .select()
+        .eq('disetujui', true);
     final hasil = rows.map(TitikRefill.dariBaris).toList();
     return hasil.isEmpty ? titikBawaan : hasil;
   } catch (e) {
     debugPrint('Gagal memuat titik refill: $e');
     return titikBawaan;
+  }
+}
+
+// Ajukan titik isi ulang baru oleh pengguna (menunggu moderasi admin)
+Future<String?> ajukanTitikRefill(TitikRefill titik) async {
+  if (!SupabaseConfig.aktif) {
+    return 'Pengajuan titik memerlukan koneksi ke server (Supabase belum aktif).';
+  }
+  try {
+    final id = await SupabaseConfig.pastikanMasuk();
+    if (id == null) return 'Gagal masuk ke server.';
+    await SupabaseConfig.client.from('titik_refill').insert({
+      'nama': titik.nama,
+      'keterangan': titik.keterangan,
+      'jenis': titik.jenis.name,
+      'gratis': titik.gratis,
+      'jam_buka': titik.jamBuka,
+      'lat': titik.posisi.latitude,
+      'lng': titik.posisi.longitude,
+      'disetujui': false,
+    });
+    return null;
+  } catch (e) {
+    debugPrint('Gagal mengajukan titik refill: $e');
+    return 'Gagal mengirim usulan titik. Coba lagi nanti.';
   }
 }

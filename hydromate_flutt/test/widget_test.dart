@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hydromate_flutt/core/app_state.dart';
 import 'package:hydromate_flutt/core/models.dart';
 import 'package:hydromate_flutt/features/focus/pomodoro_timer.dart';
+import 'package:hydromate_flutt/features/map/refill_data.dart';
 import 'package:hydromate_flutt/features/tracker/drink_volume_sheet.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -176,5 +177,21 @@ void main() {
     final s2 = AppState()..muatDariJson(s1.toJson());
     expect(s2.isPro, isTrue);
     expect(s2.profile?.nama, 'Bima');
+  });
+
+  test('TitikRefill.dariBaris memetakan JSON Supabase dengan benar', () {
+    final t = TitikRefill.dariBaris({
+      'nama': 'Fakultas Teknik',
+      'keterangan': 'Dispenser gedung A',
+      'jenis': 'dispenser',
+      'gratis': true,
+      'jam_buka': '07.00–17.00',
+      'lat': -7.429,
+      'lng': 109.338,
+    });
+    expect(t.nama, 'Fakultas Teknik');
+    expect(t.jenis, JenisRefill.dispenser);
+    expect(t.gratis, isTrue);
+    expect(t.posisi.latitude, -7.429);
   });
 }
