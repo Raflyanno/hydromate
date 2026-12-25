@@ -1,27 +1,33 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../core/supabase_config.dart';
 
-enum JenisRefill { dispenser, refill, galon }
+enum JenisRefill { dispenser, refill, galon, toko }
 
 extension JenisRefillInfo on JenisRefill {
   String get label => switch (this) {
     JenisRefill.dispenser => 'Dispenser',
     JenisRefill.refill => 'Refill station',
     JenisRefill.galon => 'Isi ulang galon',
+    JenisRefill.toko => 'Toko & minimarket',
   };
 
   IconData get ikon => switch (this) {
     JenisRefill.dispenser => Icons.water_drop,
     JenisRefill.refill => Icons.local_drink,
     JenisRefill.galon => Icons.propane_tank_outlined,
+    JenisRefill.toko => Icons.storefront_outlined,
   };
 
   Color get warna => switch (this) {
     JenisRefill.dispenser => const Color(0xFF1E6FE0),
     JenisRefill.refill => const Color(0xFF35C9D6),
     JenisRefill.galon => const Color(0xFF7A5AF8),
+    JenisRefill.toko => const Color(0xFF0E9F6E),
   };
 }
 
@@ -147,4 +153,103 @@ Future<String?> ajukanTitikRefill(TitikRefill titik) async {
     debugPrint('Gagal mengajukan titik refill: $e');
     return 'Gagal mengirim usulan titik. Coba lagi nanti.';
   }
+}
+
+// Ambil warung, toko, minimarket (Alfamart/Indomaret), depot air, dan keran
+// minum umum di sekitar [pusat] dari OpenStreetMap Overpass API (gratis).
+Future<List<TitikRefill>> muatTempatSekitar(
+  LatLng pusat, {
+  int radiusMeter = 1200,
+}) async {
+  final lat = pusat.latitude.toStringAsFixed(5);
+  final lng = pusat.longitude.toStringAsFixed(5);
+  final query =
+      '[out:json][timeout:8];('
+      'node["amenity"="drinking_water"](around:$radiusMeter,$lat,$lng);'
+      'node["shop"="convenience"](around:$radiusMeter,$lat,$lng);'
+      'way["shop"="convenience"](around:$radiusMeter,$lat,$lng);'
+      'node["shop"="water"](around:$radiusMeter,$lat,$lng);'
+      'node["shop"="beverages"](around:$radiusMeter,$lat,$lng);'
+      ');out center 35;';
+
+  try {
+    final res = await http
+        .post(
+          Uri.https('overpass-api.de', '/api/interpreter'),
+          body: {'data': query},
+        )
+        .timeout(const Duration(seconds: 9));
+    if (res.statusCode != 200) return const [];
+    return parseOverpassJson(res.body);
+  } catch (e) {
+    debugPrint('Gagal memuat tempat sekitar Overpass: $e');
+    return const [];
+  }
+}
+
+// Parse respons JSON Overpass API menjadi daftar TitikRefill.
+List<TitikRefill> parseOverpassJson(String raw) {
+  final data = jsonDecode(raw) as Map<String, dynamic>;
+  final elements = (data['elements'] as List? ?? []).cast<Map<String, dynamic>>();
+  final hasil = <TitikRefill>[];
+  final dilihat = <String>{};
+
+  for (final el in elements) {
+    final tags = el['tags'] as Map<String, dynamic>?;
+    if (tags == null) continue;
+
+    final center = el['center'] as Map<String, dynamic>?;
+    final lat = (el['lat'] ?? center?['lat']) as num?;
+    final lng = (el['lon'] ?? center?['lon']) as num?;
+    if (lat == null || lng == null) continue;
+
+    final amenity = tags['amenity'] as String?;
+    final shop = tags['shop'] as String?;
+
+    final JenisRefill jenis;
+    final bool gratis;
+    final String namaBawaan;
+    final String ketBawaan;
+
+    if (amenity == 'drinking_water') {
+      jenis = JenisRefill.refill;
+      gratis = true;
+      namaBawaan = 'Keran air minum';
+      ketBawaan = 'Sumber air minum umum (OpenStreetMap)';
+    } else if (shop == 'water' || shop == 'beverages') {
+      jenis = JenisRefill.galon;
+      gratis = false;
+      namaBawaan = 'Depot air minum';
+      ketBawaan = 'Isi ulang air / minuman (OpenStreetMap)';
+    } else {
+      jenis = JenisRefill.toko;
+      gratis = false;
+      namaBawaan = 'Toko / warung';
+      ketBawaan = 'Minimarket atau warung sekitar';
+    }
+
+    final nama = (tags['name'] as String?)?.trim();
+    final namaFinal = (nama != null && nama.isNotEmpty) ? nama : namaBawaan;
+    final jalan = (tags['addr:street'] as String?)?.trim();
+    final ketFinal = (jalan != null && jalan.isNotEmpty)
+        ? '$ketBawaan · $jalan'
+        : ketBawaan;
+    final jam = (tags['opening_hours'] as String?)?.trim();
+
+    final kunci =
+        '${namaFinal.toLowerCase()}_${lat.toStringAsFixed(4)}_${lng.toStringAsFixed(4)}';
+    if (!dilihat.add(kunci)) continue;
+
+    hasil.add(
+      TitikRefill(
+        nama: namaFinal,
+        keterangan: ketFinal,
+        jenis: jenis,
+        gratis: gratis,
+        jamBuka: (jam != null && jam.isNotEmpty) ? jam : 'Cek di lokasi',
+        posisi: LatLng(lat.toDouble(), lng.toDouble()),
+      ),
+    );
+  }
+  return hasil;
 }

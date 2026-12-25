@@ -221,4 +221,37 @@ void main() {
     expect(hitungBonusLangkah(8000), 250);
     expect(hitungBonusLangkah(12000), 400);
   });
+
+  test('parseOverpassJson memetakan Alfamart, depot, dan keran air', () {
+    const json = '''
+    {
+      "elements": [
+        {
+          "type": "node",
+          "lat": -7.4291,
+          "lon": 109.2541,
+          "tags": {
+            "name": "Alfamart Grendeng",
+            "shop": "convenience",
+            "opening_hours": "07:00-22:00"
+          }
+        },
+        {
+          "type": "way",
+          "center": {"lat": -7.4302, "lon": 109.2552},
+          "tags": {"amenity": "drinking_water"}
+        }
+      ]
+    }
+    ''';
+    final hasil = parseOverpassJson(json);
+    expect(hasil.length, 2);
+    expect(hasil[0].nama, 'Alfamart Grendeng');
+    expect(hasil[0].jenis, JenisRefill.toko);
+    expect(hasil[0].gratis, isFalse);
+    expect(hasil[0].jamBuka, '07:00-22:00');
+    expect(hasil[1].nama, 'Keran air minum');
+    expect(hasil[1].jenis, JenisRefill.refill);
+    expect(hasil[1].gratis, isTrue);
+  });
 }

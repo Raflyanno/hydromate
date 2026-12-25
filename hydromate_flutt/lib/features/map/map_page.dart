@@ -31,21 +31,50 @@ class _MapPageState extends State<MapPage> {
   );
 
   final _peta = MapController();
-  List<TitikRefill> _titik = titikBawaan;
+  List<TitikRefill> _titikDasar = titikBawaan;
+  List<TitikRefill> _tempatSekitar = const [];
   TitikRefill? _dipilih;
   JenisRefill? _filter;
   bool _hanyaGratis = false;
+  bool _muatSekitar = false;
   LatLng? _lokasiSaya;
 
   @override
   void initState() {
     super.initState();
     muatTitikRefill().then((t) {
-      if (mounted) setState(() => _titik = t);
+      if (mounted) setState(() => _titikDasar = t);
     });
     LocationService.ambilPosisiSekarang().then((pos) {
-      if (mounted && pos != null) setState(() => _lokasiSaya = pos);
+      if (!mounted) return;
+      if (pos != null) {
+        setState(() => _lokasiSaya = pos);
+        _cariSekitar(pos);
+      } else {
+        _cariSekitar(pusatKampus);
+      }
     });
+  }
+
+  Future<void> _cariSekitar(LatLng pusat) async {
+    if (_muatSekitar) return;
+    setState(() => _muatSekitar = true);
+    final sekitar = await muatTempatSekitar(pusat);
+    if (!mounted) return;
+    setState(() {
+      _tempatSekitar = sekitar;
+      _muatSekitar = false;
+    });
+  }
+
+  Future<void> _cariAreaPeta() async {
+    LatLng pusat;
+    try {
+      pusat = _peta.camera.center;
+    } catch (_) {
+      pusat = _lokasiSaya ?? pusatKampus;
+    }
+    await _cariSekitar(pusat);
   }
 
   @override
@@ -55,7 +84,7 @@ class _MapPageState extends State<MapPage> {
   }
 
   List<TitikRefill> get _tampil {
-    final daftar = _titik
+    final daftar = [..._titikDasar, ..._tempatSekitar]
         .where((t) => _filter == null || t.jenis == _filter)
         .where((t) => !_hanyaGratis || t.gratis)
         .toList();
@@ -96,6 +125,7 @@ class _MapPageState extends State<MapPage> {
     }
     setState(() => _lokasiSaya = pos);
     _peta.move(pos, 17);
+    _cariSekitar(pos);
   }
 
   void _pilih(TitikRefill t) {
@@ -282,13 +312,20 @@ class _MapPageState extends State<MapPage> {
                     ),
                   ],
                 ),
-                const Positioned(
+                Positioned(
                   top: 14,
                   left: 14,
-                  child: PilLabel(
-                    'Peta kampus Unsoed',
-                    latar: Colors.white,
-                    warna: AppColors.teksRedup,
+                  child: GestureDetector(
+                    onTap: _muatSekitar ? null : _cariAreaPeta,
+                    child: PilLabel(
+                      _muatSekitar
+                          ? 'Mencari toko & depot...'
+                          : 'Cari toko di area ini',
+                      ikon: _muatSekitar ? Icons.sync : Icons.search,
+                      kapital: false,
+                      latar: Colors.white,
+                      warna: AppColors.primary,
+                    ),
                   ),
                 ),
                 Positioned(
