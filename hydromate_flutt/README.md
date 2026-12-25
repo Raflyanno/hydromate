@@ -32,5 +32,15 @@ keytool -genkey -v -keystore upload-keystore.jks -storetype JKS -keyalg RSA -key
 ```bash
 flutter build appbundle --release \
   --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_KEY=<publishable_or_anon_key>
+  --dart-define=SUPABASE_KEY=<publishable_or_anon_key> \
+  --dart-define=MAP_TILE_URL=https://tile-provider-anda/{z}/{x}/{y}.png
 ```
+
+> Catatan: `--dart-define=MAP_TILE_URL=...` bersifat opsional (default ke `tile.openstreetmap.org`). Untuk rilis komersial berskala besar, disarankan memakai penyedia tile komersial (misal MapTiler atau Stadia Maps).
+
+## Daftar Periksa Akhir Play Console
+
+- [ ] Ganti ikon launcher default di `android/app/src/main/res/mipmap-*` dengan ikon kustom HydroMate.
+- [ ] Buat `upload-keystore.jks` dan `android/key.properties`.
+- [ ] Host [PRIVACY_POLICY.md](PRIVACY_POLICY.md) ke URL publik (misal GitHub Pages) dan masukkan URL-nya di Play Console.
+- [ ] Buat produk IAP `hydromate_pro_monthly` dan `hydromate_pro_lifetime` di **Play Console -> Monetize -> Products**.

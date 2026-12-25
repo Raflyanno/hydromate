@@ -23,6 +23,12 @@ class MapPage extends StatefulWidget {
 
 class _MapPageState extends State<MapPage> {
   static const _jarak = Distance();
+  // Server tile peta bisa diganti saat build rilis komersial, misalnya:
+  //   --dart-define=MAP_TILE_URL=https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=KEY
+  static const _tileUrl = String.fromEnvironment(
+    'MAP_TILE_URL',
+    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  );
 
   final _peta = MapController();
   List<TitikRefill> _titik = titikBawaan;
@@ -195,8 +201,7 @@ class _MapPageState extends State<MapPage> {
                   ),
                   children: [
                     TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      urlTemplate: _tileUrl,
                       userAgentPackageName: 'com.hydromate.app',
                     ),
                     MarkerLayer(
