@@ -150,8 +150,8 @@ class SettingsPage extends StatelessWidget {
                         ),
                         Text(
                           state.isPro
-                              ? 'Statistik 30 hari, sync cloud & ekspor terbuka'
-                              : 'Buka statistik 30 hari, sync cloud & ekspor JSON',
+                              ? 'Bebas iklan, statistik 30 hari & sync terbuka'
+                              : 'Bebas iklan, statistik 30 hari & sync cloud',
                           style: const TextStyle(color: AppColors.teksRedup),
                         ),
                       ],

@@ -19,6 +19,7 @@ Aplikasi ini dapat berkomunikasi dengan layanan berikut sesuai fitur yang Anda g
 - **Open-Meteo** (`api.open-meteo.com`, untuk mengambil suhu udara lokal).
 - **Penyedia Peta** (OpenStreetMap atau penyedia tile peta yang dikonfigurasi) untuk menampilkan peta titik isi ulang.
 - **Google Play Billing** untuk memproses pembelian HydroMate Pro.
+- **Google AdMob** untuk menampilkan iklan ringan bagi pengguna versi gratis (nonaktif otomatis untuk pengguna HydroMate Pro).
 
 ## 3. Hak & Penghapusan Data
 

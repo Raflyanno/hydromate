@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
 import '../../app/ui.dart';
+import '../../core/ad_service.dart';
 import '../../core/app_state.dart';
 import '../../core/models.dart';
 import 'celebration.dart';
@@ -99,6 +100,7 @@ class _CatatPageState extends State<CatatPage> {
     );
     state.addLog(log);
     HapticFeedback.mediumImpact();
+    AdService.tampilkanJikaPerlu(state);
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(

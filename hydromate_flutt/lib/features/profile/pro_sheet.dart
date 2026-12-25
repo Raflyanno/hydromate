@@ -118,6 +118,12 @@ class _ProSheetState extends State<_ProSheet> {
           ),
           const SizedBox(height: 18),
           const _KeunggulanPro(
+            ikon: Icons.block_outlined,
+            judul: 'Bebas iklan sepenuhnya',
+            isi: 'Catat minuman lebih cepat tanpa gangguan iklan jeda.',
+          ),
+          const SizedBox(height: 10),
+          const _KeunggulanPro(
             ikon: Icons.bar_chart_rounded,
             judul: 'Statistik 30 hari (bulanan)',
             isi: 'Pantau tren hidrasi dan konsistensi target sebulan penuh.',

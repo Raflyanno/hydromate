@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'app/home_shell.dart';
 import 'app/theme.dart';
+import 'core/ad_service.dart';
 import 'core/app_state.dart';
 import 'core/purchase_service.dart';
 import 'core/supabase_config.dart';
@@ -25,6 +26,7 @@ Future<void> main() async {
   await SupabaseConfig.init();
   SyncService.pantau(state);
   unawaited(PurchaseService.init(state));
+  unawaited(AdService.init(state));
 
   // Timer Pomodoro hidup di level aplikasi agar tetap berjalan saat halaman
   // Fokus ditutup

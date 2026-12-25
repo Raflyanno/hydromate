@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/ad_service.dart';
 import '../../core/app_state.dart';
 import '../../core/models.dart';
 import '../tracker/drink_volume_sheet.dart';
@@ -47,9 +48,11 @@ class _BreakSheetState extends State<BreakSheet> {
   Future<void> _catatMinum() async {
     final ml = await showDrinkVolumeSheet(context, 'Air putih');
     if (ml == null || !mounted) return;
-    context.read<AppState>().addLog(
+    final state = context.read<AppState>();
+    state.addLog(
       DrinkLog(jenis: 'Air putih', ml: ml, waktu: DateTime.now()),
     );
+    AdService.tampilkanJikaPerlu(state);
     setState(() => _minum = true);
   }
 

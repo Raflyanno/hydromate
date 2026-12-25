@@ -33,10 +33,11 @@ keytool -genkey -v -keystore upload-keystore.jks -storetype JKS -keyalg RSA -key
 flutter build appbundle --release \
   --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
   --dart-define=SUPABASE_KEY=<publishable_or_anon_key> \
-  --dart-define=MAP_TILE_URL=https://tile-provider-anda/{z}/{x}/{y}.png
+  --dart-define=MAP_TILE_URL=https://tile-provider-anda/{z}/{x}/{y}.png \
+  --dart-define=ADMOB_INTERSTITIAL_ID=ca-app-pub-xxxx/yyyy
 ```
 
-> Catatan: `--dart-define=MAP_TILE_URL=...` bersifat opsional (default ke `tile.openstreetmap.org`). Untuk rilis komersial berskala besar, disarankan memakai penyedia tile komersial (misal MapTiler atau Stadia Maps).
+> Catatan: `--dart-define=MAP_TILE_URL=...` dan `--dart-define=ADMOB_INTERSTITIAL_ID=...` bersifat opsional (default ke `tile.openstreetmap.org` dan unit tes resmi AdMob). Jangan lupa ganti juga `com.google.android.gms.ads.APPLICATION_ID` di `android/app/src/main/AndroidManifest.xml` dengan AdMob App ID asli Anda sebelum rilis.
 
 ## Daftar Periksa Akhir Play Console
 
