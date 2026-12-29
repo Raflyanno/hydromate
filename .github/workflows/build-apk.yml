@@ -1,0 +1,88 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'hydromate_flutt/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: 'Mode build APK (release atau debug untuk tes Pro lokal)'
+        required: true
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - debug
+      version_name:
+        description: 'Version name (misal 0.5.0)'
+        required: true
+        default: '0.5.0'
+        type: string
+      build_number:
+        description: 'Build number (misal 1)'
+        required: true
+        default: '1'
+        type: string
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hydromate_flutt
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze & Test
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build Android APK
+        env:
+          BUILD_MODE: ${{ inputs.build_mode || 'release' }}
+          VERSION_NAME: ${{ inputs.version_name || '0.5.0' }}
+          BUILD_NUMBER: ${{ inputs.build_number || '1' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+          MAP_TILE_URL: ${{ secrets.MAP_TILE_URL }}
+        run: |
+          ARGS="--$BUILD_MODE --build-name=$VERSION_NAME --build-number=$BUILD_NUMBER"
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_KEY" ]; then
+            ARGS="$ARGS --dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_KEY=$SUPABASE_KEY"
+          fi
+          if [ -n "$ADMOB_INTERSTITIAL_ID" ]; then
+            ARGS="$ARGS --dart-define=ADMOB_INTERSTITIAL_ID=$ADMOB_INTERSTITIAL_ID"
+          fi
+          if [ -n "$MAP_TILE_URL" ]; then
+            ARGS="$ARGS --dart-define=MAP_TILE_URL=$MAP_TILE_URL"
+          fi
+          flutter build apk $ARGS
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hydromate-v${{ inputs.version_name || '0.5.0' }}-${{ inputs.build_mode || 'release' }}-apk
+          path: hydromate_flutt/build/app/outputs/flutter-apk/app-*.apk
+          retention-days: 30
